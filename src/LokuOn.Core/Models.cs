@@ -473,19 +473,50 @@ public static class PresetJson
         string text = File.ReadAllText(path, System.Text.Encoding.UTF8);
         var list = new List<Preset>();
         using var doc = JsonDocument.Parse(text);
+        var root = doc.RootElement;
+        string fileName = Path.GetFileNameWithoutExtension(path);
+
+        // 1件だけのJSON(LokuOnX の Profiles\名前.json や LokuOn のプリセット1件)
+        if (root.ValueKind == JsonValueKind.Object && (ProfileCompat.IsLokuOnX(root) || HasProp(root, "Sources")))
+        {
+            var one = ReadOne(root, fileName);
+            if (one != null) { one.Normalize(); list.Add(one); }
+            return list;
+        }
+
         JsonElement arr;
-        if (doc.RootElement.ValueKind == JsonValueKind.Array) arr = doc.RootElement;
-        else if (doc.RootElement.ValueKind == JsonValueKind.Object &&
-                 doc.RootElement.TryGetProperty("presets", out arr) || doc.RootElement.TryGetProperty("Presets", out arr)) { }
+        if (root.ValueKind == JsonValueKind.Array) arr = root;
+        else if (root.ValueKind == JsonValueKind.Object &&
+                 (root.TryGetProperty("presets", out arr) || root.TryGetProperty("Presets", out arr))) { }
         else throw new InvalidDataException(Loc.Get("core.06"));
 
         foreach (var el in arr.EnumerateArray())
         {
-            var p = el.Deserialize<Preset>(Options);
+            var p = ReadOne(el, fileName);
             if (p == null) continue;
             p.Normalize();
             list.Add(p);
         }
         return list;
+    }
+
+    private static bool HasProp(JsonElement el, string name)
+        => el.EnumerateObject().Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>1件を読む。LokuOnX 形式なら変換(名前が無ければ fallbackName)。</summary>
+    private static Preset? ReadOne(JsonElement el, string fallbackName)
+    {
+        if (el.ValueKind != JsonValueKind.Object) return null;
+        if (ProfileCompat.IsLokuOnX(el))
+        {
+            string name = "";
+            foreach (var prop in el.EnumerateObject())
+                if (string.Equals(prop.Name, "Name", StringComparison.OrdinalIgnoreCase) && prop.Value.ValueKind == JsonValueKind.String)
+                    name = (prop.Value.GetString() ?? "").Trim();
+            return ProfileCompat.FromLokuOnX(el, name.Length > 0 ? name : fallbackName);
+        }
+        var p = el.Deserialize<Preset>(Options);
+        if (p != null && string.IsNullOrWhiteSpace(p.Name)) p.Name = fallbackName;
+        return p;
     }
 }

@@ -1,0 +1,33 @@
+LokuOnX との設定ファイル互換(2026-12-07 ユーザー決定)
+
+方針(ユーザー回答)
+- LokuOn に有る機能の範囲で互換。将来 LokuOn に機能が増えたら対応を足す。
+- 保存先は Profiles\ に変更(旧 Presets\ は起動時に自動で移す。同名が Profiles に有れば移さず残す)。
+- いまは「LokuOnX のファイルを LokuOn が読める」まで。LokuOn の書き出しを LokuOnX が読める形にはしていない。
+- LokuOnX(ghghuser/LokuOnX)には一切手を加えない(読み取りのみ)。修正案は別途報告。
+
+実装: src/LokuOn.Core/ProfileCompat.cs(変換)、PresetStore.LoadAll / MigrateLegacyFolder、PresetJson.Import。自己テスト: tests/LokuOn.SelfTest/CompatTests.cs
+判定: JSON に "Inputs" があり "Sources" が無ければ LokuOnX 形式。読み込むだけで、元のファイルは書き換えない
+      (同名のプリセットを LokuOn で保存し直したときだけ、LokuOn 形式で上書きされる)。
+
+対応表(LokuOnX ProfileData → LokuOn Preset)
+  Format(文字列 flac/mp3/m4a/aac/wav/ogg/opus)  → Format(列挙。大文字小文字は無視)
+  Bitrate / SampleRate / Channels / Compression → BitrateKbps / SampleRate / Channels / CompressionLevel
+        (SampleRate 0=自動 や使えない値は 48000、Channels 0 は 2)
+  Inputs[Key,GainDb,Enabled]                    → Sources[DeviceId,GainDb](Enabled=false は DeviceId 空=未使用)
+        Key: capture:X → wasapi-cap:X / render:X → wasapi-loop:X / asio:名前|最初のch|ch数 → asio:名前|最初のch(偶数に丸め)
+        ※ LokuOn に無い: GainMode(左右別・バランス)、GainRDb、Balance → 読み捨て(左右一括の値のみ)
+  SeparateFiles / SplitSeconds                  → MixMode(Separate) / AutoSplitSeconds
+  Pattern / DateFolder / DateFolderFormat       → FileNameTemplate / UseDateFolder / DateFolderFormat(変数は両アプリで同じ)
+        ※ Template(テンプレート名)は読み捨て
+  Tags[Title,Artist,Album,Genre,Year,Comment,TrackNumber] → Tags(+AlbumArtist は空)/ WriteTrackTag
+  Outputs[Name,DeviceId,VolumeDb,Sends[On,Db,Free],Fx] → Outputs[Name,DeviceId,MasterGainDb,SendOn/SendGainDb,Fx]
+        DeviceId: default / {Windows ID} → wasapi-out:default / wasapi-out:{ID}
+        ※ Sends.Free は読み捨て。出力Fxの ボーカル低減/ゲート/エコー/コーラス/リバーブ は LokuOn の出力Fxに無いので読み捨て
+  InputNames / InputEffects                     → InputNames / Effects(項目名は両アプリで同じ。同名の項目だけ読む)
+  LokuOn だけの項目(MasterGainDb、DeviceLostPolicy、無音分割、自動開始、BitDepth など)は LokuOnX 側に無く、既定値のまま。
+
+未対応・今後の候補
+- settings.ini の互換(LokuOnX は [Recorder] 1節、LokuOn は [App]/[Current]/[Schedule])。ユーザーはまず JSON のみ希望。
+- LokuOn 形式を LokuOnX が読める書き出し(別名の項目を併記する方式)。希望が出たら検討。
+- EffectPresets\(LokuOnX のエフェクトのプリセット)。LokuOn に同様の機能が増えたら対応。

@@ -2,10 +2,10 @@ using System.IO.Compression;
 
 namespace LokuOn.Core;
 
-/// <summary>設定のバックアップ。settings.ini と Presets フォルダ(*.json)を1つのZIPにまとめる(復元は、ZIPを展開して同じ場所へ上書きコピー)。</summary>
+/// <summary>設定のバックアップ。settings.ini と Profiles フォルダ(*.json)を1つのZIPにまとめる(復元は、ZIPを展開して同じ場所へ上書きコピー)。</summary>
 public static class SettingsBackup
 {
-    /// <summary>ZIPを作り、入れたファイル数を返す。settings.ini が無く Presets も空なら 0。</summary>
+    /// <summary>ZIPを作り、入れたファイル数を返す。settings.ini が無く Profiles も空なら 0。</summary>
     public static int Create(string settingsPath, string zipPath)
     {
         string dir = Path.GetDirectoryName(Path.GetFullPath(settingsPath)) ?? ".";
@@ -16,11 +16,11 @@ public static class SettingsBackup
             using (var zip = ZipFile.Open(tmp, ZipArchiveMode.Create))
             {
                 if (File.Exists(settingsPath)) { AddShared(zip, settingsPath, Path.GetFileName(settingsPath)); count++; }
-                string presets = Path.Combine(dir, "Presets");
+                string presets = Path.Combine(dir, PresetStore.FolderName);
                 if (Directory.Exists(presets))
                     foreach (var f in Directory.GetFiles(presets, "*.json"))
                     {
-                        AddShared(zip, f, "Presets/" + Path.GetFileName(f));
+                        AddShared(zip, f, PresetStore.FolderName + "/" + Path.GetFileName(f));
                         count++;
                     }
             }

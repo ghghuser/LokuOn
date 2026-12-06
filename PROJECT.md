@@ -28,8 +28,9 @@
 - 2026-12-07: ユーザー報告: 上記の実機確認(残り5項目)=すべてOK。段階5の5項目も11/30にOK。**未対応(0-D)で残るものなし**。
 - **現在の状態**: 計画済みの作業はすべて完了。実機で未確認なのは 0-B の古い項目(4台目デバイス・Ogg録音・時:分:秒入力・折りたたみ表示・赤文字エラー・⚙のスリープ防止・ASIO ほか)と「録音中に出力デバイスを抜く」挙動(最後まで保留)。
 - **次の一歩**: ユーザーの指示待ち。候補=最終確認(動作・セキュリティ・バグが出そうな箇所を数回に分けて点検)/VST対応(保留中。再開前に3点の判断が必要=SUMMARY-additions.txt)/CI・文言の細かい調整。新機能は自分から始めない。
-- **2026-12-07 新依頼(進行中。やり直さず、ここから続ける)**: 「LokuOnX(github.com/ghghuser/LokuOnX, 公開, 読み取りのみ。clone先 /home/claude/ghghuser/lokuonx)と設定ファイルの互換」「比較して良い点を LokuOn に取り込む(ユーザーライクな表現を優先)」「LokuOn の未決事項のうち LokuOnX に同様の仕様があれば合わせる」「最後に LokuOnX 側の改善点を報告」。**調査済み**: LokuOnX は大規模(PROJECT.md 約200KB・出力/エフェクト/多言語/ホットキー/予約/外部制御まであり、0-B の「出力・エフェクトは無し」は古い)。形式の差=フォルダ `Profiles\*.json`(X)と `Presets\*.json`(LokuOn)、`EffectPresets\`(X)、ini は X が `[Recorder]` 1節、LokuOn が `[App]/[Current]/[Schedule]`、JSON は X が `ProfileData`(Format文字列・Inputs[Key,GainDb,GainMode…]・Outputs[Sends]・InputEffects)、LokuOn が `Preset`(Sources[]・MixMode・Outputs・Effects[]・enum文字列)。**状態: ユーザーへ方針を質問中(下記Q1〜Q4の回答待ち。回答が来るまで実装しない)**。
-  - Q1 互換の範囲(プリセットJSONだけ/iniも/双方向)、Q2 フォルダ名(Presets↔Profiles)、Q3 取り込み専用か書き出しも合わせるか、Q4 LokuOnXへの修正はこちらから出せない(読み取りのみ)ので LokuOn 側で読み書きを合わせる方針でよいか。
+- **2026-12-07 新依頼「LokuOnX 互換+比較して改善」(進行中。やり直さず、ここから続ける)**: ユーザー回答=①LokuOn にある機能の範囲で互換(将来の追加に備える) ②保存先は Profiles\ ③いまは LokuOnX のファイルを読めればよい ④小さなものは直す。**LokuOnX(/home/claude/ghghuser/lokuonx に read-only clone)には絶対に手を加えない**。修正案は最後に別で報告。
+  - [済] 段階A 互換の実装: Core/ProfileCompat.cs・PresetStore(Profiles\、旧 Presets\ の自動移行)・PresetJson.Import・バックアップ・文言・README・docs/COMPAT-LokuOnX.txt・CompatTests。自己テスト361件成功(Linux)。**未確認(実機)**: Profiles\ への切替と移行、LokuOnX の JSON を置いて一覧に出ること。
+  - [次] 段階B 比較して取り入れる小さな改善(ユーザーライクな表現、LokuOn 未決と同様の LokuOnX の仕様)。段階C LokuOnX 側の改善案の報告(別で)。
 - 運用: 大きな作業は小さな単位に分け、1単位ごとに「コミット+この欄の更新」をする。途中で切れても、ここを読めば続きから進められる。同じ依頼を受け取ったら、まずこの欄で完了済みか確認し、やり直さない。
 
 ## 0-D. 開発方針(ユーザー提供の共通ルールの要点。2026-11-27 取り込み。原文のチェックリストは必要なときだけユーザーに求める)
@@ -65,20 +66,20 @@
 
 ## 2. 仕様の正（2026-11-03 簡潔版）
 - C#/.NET WPF、自己完結の単一exe、ポータブル、UI日本語。録音=NAudio(WASAPI)、書き出し=同梱FFmpegへパイプで直接エンコード。
-- ZIP: `LokuOn\LokuOn.exe` + `LokuOn\ffmpeg\ffmpeg.exe`（実行時に settings.ini / Presets\ が横にできる）。
+- ZIP: `LokuOn\LokuOn.exe` + `LokuOn\ffmpeg\ffmpeg.exe`（実行時に settings.ini / Profiles\ が横にできる）。
 - 入力: マイク🎤とスピーカー🔊(ループバック)を同じ一覧、既定に＊、「既定のデバイス(追従)」。**最大4台**、ミックス1ファイル/別ファイル、デバイス別ゲイン −30〜+20dB、メーター、クリップ警告。
 - 形式: flac(既定)/mp3/aac(.m4a,.aac)/wav/ogg(Vorbis)/opus。音質: ビットレート・周波数・チャンネル・圧縮率(flac0-12, mp3 0-9, opus 0-10。ogg=設定なし)。
 - 24時間で強制分割、一時停止/再開、デバイス切断でも同一ファイル継続(無音補填)、異常終了の復旧(`_restored`)、スリープ防止(既定ON)、ディスク1GB未満で警告/100MB未満で自動停止、録音中に閉じる警告。
 - 分割: 手動 / 自動(時:分:秒、00:00:00=無効) / 24h強制 / 無音検出(既定OFF)。
 - 保存先既定 `ドキュメント\LokuOn\Rec` + 日付フォルダ(録音開始日)。ファイル名テンプレート変数 `{Date}{Time}{yyyy}…{ss}{No}{Track}{Start}{End}{Length}{Device}{Preset}{ext}`、標準「日時形式」「トラック形式」、同名は(2)(3)、禁止文字は全角化。
-- タグ(日本語OK、既定空、トラック番号タグ既定OFF)。プリセット=`Presets\名前.json`自動保存(保存先・番号は含めない)。
+- タグ(日本語OK、既定空、トラック番号タグ既定OFF)。プリセット=`Profiles\名前.json`自動保存(旧 Presets\ は起動時に移行。LokuOnX 形式も読める=docs/COMPAT-LokuOnX.txt)(保存先・番号は含めない)。
 - 画面: 1280px以内・1画面、低頻度設定は折りたたみ、右上⚙(画面の色 自動/ライト/ダーク、スリープ防止、最小化動作、ヘルプ、バージョン、GitHub)、エラーは赤文字(確認は「はい/いいえ」ダイアログのまま)。
 - 多重起動: 同じフォルダのexeだけ警告(2つ目は設定を保存せず終了)。
 - ファイル一覧+プレイヤー(0.5〜2倍・音程維持、ごみ箱、名前変更、複数選択)。オプション(既定OFF、自動再開のみON): トレイ、ホットキー、予約録音、無音で自動開始/分割。ASIO(機材次第)。
 - 保留/対象外: ニューモーフィズム風スキン(保留)、波形クリックシーク、トリミング、英語UI。
 
 ## 3. 構成
-- `src/LokuOn.Core`(net8.0, OS非依存): Models(Preset/SourceSetting/AudioFormat), AppSettings(+SettingsStore, TemplateLibrary, BackdropRules), PresetStore(Presets\*.json), EncoderSession(FFmpeg引数), RecorderEngine/SourceBuffer/Resampler/Journal(復旧), NameTemplate, TimeText, WsolaStretcher, IniFile ほか。
+- `src/LokuOn.Core`(net8.0, OS非依存): Models(Preset/SourceSetting/AudioFormat), AppSettings(+SettingsStore, TemplateLibrary, BackdropRules), PresetStore(Profiles\*.json)+ProfileCompat(LokuOnX 形式の読み込み), EncoderSession(FFmpeg引数), RecorderEngine/SourceBuffer/Resampler/Journal(復旧), NameTemplate, TimeText, WsolaStretcher, IniFile ほか。
 - `src/LokuOn.Audio`(net8.0-windows): DeviceCatalog, CaptureSource, RecorderController(入力の開閉・出力スロット・録音/モニター), OutputDevice(WASAPI出力), FilePlayer。
 - `src/LokuOn.App`(net9.0-windows, WPF): MainWindow.xaml + .xaml.cs/.Settings.cs/.Files.cs/.Tray.cs, AppInfoWindow(⚙), ThemeHelper, WindowEffects(Mica/Acrylic), PromptWindow, Controls/。
 - 追加機能のCore(`src/LokuOn.Core`): Routing.cs(MixBus), OutputRenderer.cs, SourceBuffer.cs(タップ), Resampler.cs(Trim), Effects.cs(EffectSetting/EffectChain/EqBands/ParamBand/EqMath/ノイズゲート), OutputFx.cs(OutputFxSetting/Limiter/OutputFxChain), SourceReuse.cs(入力の引き継ぎ判定), Waveform.cs。App側: OutputWindow.cs, OutputFxWindow.cs, EffectWindow.cs, MainWindow.Output.cs, MainWindow.Fx.cs, Controls/GraphicEqControl.cs, Controls/LevelMeter.cs。
@@ -94,7 +95,7 @@
 - Fluent テーマの GridView は表示されない → ファイル一覧は ListView+ItemTemplate+手作りヘッダ。
 - ダーク+背景効果なしで真っ白になる件 → WindowEffects.Apply で不透明背景を明示。ライトでは背景効果は「なし」固定(BackdropRules.Effective)。
 - UniquePath は自分自身のパスを除外して判定(「(2)」誤付与の修正済み)。
-- SettingsStore.Load は ini の `[Preset:名前]` を Presets\*.json に移行してから LoadPresets する順序が重要。
+- SettingsStore.Load は ini の `[Preset:名前]` を Profiles\*.json に移行してから LoadPresets する順序が重要。
 - Preset.SaveFolder は `[JsonIgnore]`、ini は [Current] にだけ書く。プリセット適用時は保存先欄を上書きしない。
 - 旧設定 AutoSplitMinutes は読み込み時に秒へ換算。ディスク閾値の旧既定(5/0.5)は新既定(1/0.1)に自動更新。
 

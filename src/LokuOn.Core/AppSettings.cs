@@ -122,7 +122,7 @@ public sealed class AppSettings
 
     /// <summary>画面に出ている現在の設定(終了時に保存され、次回そのまま復元される)。</summary>
     public Preset Current { get; set; } = new();
-    /// <summary>Presets フォルダから読んだ保存済みプリセット(保存・削除は PresetStore で行う)。</summary>
+    /// <summary>Profiles フォルダから読んだ保存済みプリセット(保存・削除は PresetStore で行う)。</summary>
     public List<Preset> Presets { get; set; } = new();
     /// <summary>読めなかったプリセットファイルの説明。</summary>
     public List<string> PresetProblems { get; set; } = new();
@@ -135,7 +135,7 @@ public static class SettingsStore
 {
     private const string Header =
         "LokuOn 設定ファイル (UTF-8)。テキストエディタで編集できます。アプリを終了した状態で編集してください。\n" +
-        "[App]=全体設定 / [Current]=現在の画面の設定 / 保存済みプリセットは Presets フォルダの「名前.json」です。バックアップはこのファイルと Presets フォルダをコピーするだけです。";
+        "[App]=全体設定 / [Current]=現在の画面の設定 / 保存済みプリセットは Profiles フォルダの「名前.json」です。バックアップはこのファイルと Profiles フォルダをコピーするだけです。";
 
     /// <summary>起動の最初(画面を作る前)に、settings.ini から表示言語だけを読む。読めなければ "ja"。</summary>
     public static string PeekLanguage(string path)
@@ -199,7 +199,8 @@ public static class SettingsStore
         }
         var cur = doc.Find("Current");
         if (cur != null) s.Current = Preset.ReadFrom(cur, "");
-        // 旧版は settings.ini の [Preset:名前] に保存していた。Presets フォルダに同名のファイルがなければ移す。
+        // 旧版は settings.ini の [Preset:名前] に保存していた。Profiles フォルダに同名のファイルがなければ移す。
+        PresetStore.MigrateLegacyFolder(path);   // さらに古い Presets フォルダがあれば Profiles へ
         string presetDir = PresetStore.FolderFor(path);
         foreach (var sec in doc.Sections)
         {
@@ -224,9 +225,10 @@ public static class SettingsStore
         return s;
     }
 
-    /// <summary>Presets フォルダの内容を読む(ファイルがない場合や settings.ini がない場合も呼ぶ)。</summary>
+    /// <summary>Profiles フォルダの内容を読む(ファイルがない場合や settings.ini がない場合も呼ぶ)。</summary>
     public static void LoadPresets(AppSettings s, string settingsPath)
     {
+        PresetStore.MigrateLegacyFolder(settingsPath);
         s.Presets = PresetStore.LoadAll(PresetStore.FolderFor(settingsPath), out var problems);
         s.PresetProblems = problems;
     }

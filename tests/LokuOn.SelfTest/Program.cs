@@ -80,8 +80,8 @@ Check(back.Current.Sources[0].GainDb == -3.5 && back.Current.Sources[0].DeviceNa
 Check(back.Presets.Count == 1 && back.Presets[0].Name == "ライブ録音" && back.Presets[0].MixMode == MixMode.Separate, "プリセットの往復");
 string iniText = await File.ReadAllTextAsync(ini);
 Check(!iniText.Contains("[Preset:") && iniText.Contains("FileNameTemplate="), "プリセットはiniに入れない");
-Check(File.Exists(Path.Combine(tmp, "Presets", "ライブ録音.json")), "Presets\\名前.json に保存");
-string pj = await File.ReadAllTextAsync(Path.Combine(tmp, "Presets", "ライブ録音.json"));
+Check(File.Exists(Path.Combine(tmp, "Profiles", "ライブ録音.json")), "Profiles\\名前.json に保存");
+string pj = await File.ReadAllTextAsync(Path.Combine(tmp, "Profiles", "ライブ録音.json"));
 Check(!pj.Contains("SaveFolder") && !pj.Contains("E:\\"), "プリセットに保存先を含めない");
 Check(back.Presets[0].CompressionLevel == 8 && back.Presets[0].AutoSplitSeconds == 5430, "プリセットの圧縮率・自動分割(秒)");
 // 旧形式([Preset:名前] in ini)からの移行
@@ -91,10 +91,10 @@ Check(back.Presets[0].CompressionLevel == 8 && back.Presets[0].AutoSplitSeconds 
     await File.WriteAllTextAsync(old, "[App]\nDiskWarnGB=5\nDiskStopGB=0.5\n[Preset:旧プリセット]\nFormat=Mp3\nAutoSplitMinutes=30\nSource1Device=wasapi-loop:default\n");
     var mig = SettingsStore.Load(old);
     Check(mig.Presets.Count == 1 && mig.Presets[0].Name == "旧プリセット" && mig.Presets[0].Format == AudioFormat.Mp3
-        && mig.Presets[0].AutoSplitSeconds == 1800, "旧iniのプリセットをPresetsへ移行(分→秒)");
-    Check(File.Exists(Path.Combine(tmp, "old", "Presets", "旧プリセット.json")), "移行したjsonが作られる");
+        && mig.Presets[0].AutoSplitSeconds == 1800, "旧iniのプリセットをProfilesへ移行(分→秒)");
+    Check(File.Exists(Path.Combine(tmp, "old", "Profiles", "旧プリセット.json")), "移行したjsonが作られる");
     Check(mig.DiskWarnGB == 1 && mig.DiskStopGB == 0.1, "旧い既定のディスク閾値は新既定(1GB/100MB)へ");
-    await File.WriteAllTextAsync(Path.Combine(tmp, "old", "Presets", "壊れ.json"), "{ not json");
+    await File.WriteAllTextAsync(Path.Combine(tmp, "old", "Profiles", "壊れ.json"), "{ not json");
     var mig2 = SettingsStore.Load(old);
     Check(mig2.Presets.Count == 1 && mig2.PresetProblems.Count == 1, "壊れたプリセットは飛ばして報告");
 }
@@ -323,6 +323,7 @@ GateTests.Run(new CheckFn(Check), Section);
 ReuseTests.Run(new CheckFn(Check), Section);
 PcmTests.Run(new CheckFn(Check), Section);
 BackupTests.Run(tmp, new CheckFn(Check), Section);
+CompatTests.Run(tmp, new CheckFn(Check), Section);
 LocTests.Run(tmp, new CheckFn(Check), Section);
 
 // ---------------------------------------------------------------- 録音エンジン(実際にffmpegで書き出す)
