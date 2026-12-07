@@ -81,7 +81,7 @@
                                 <TextBlock Text="{ui:T main.input.02}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <RadioButton x:Name="MixModeMix" Content="{ui:T main.mixModeMix}" GroupName="Mix" Margin="0,0,10,0" VerticalContentAlignment="Center"/>
                                 <RadioButton x:Name="MixModeSep" Content="{ui:T main.mixModeSep}" GroupName="Mix" Margin="0,0,10,0" VerticalContentAlignment="Center"/>
-                                <Button x:Name="BtnRefreshDevices" Content="{ui:T main.btnRefreshDevices}" Padding="8,2"/>
+                                <Button x:Name="BtnRefreshDevices" Content="{ui:T main.btnRefreshDevices}" ToolTip="{ui:T main.btnRefreshDevices.tip}" Padding="8,2"/>
                             </WrapPanel>
                         </StackPanel>
                     </GroupBox>
@@ -516,7 +516,7 @@
 
                     <TabItem Header="{ui:T main.schedule.01}">
                         <StackPanel Margin="10">
-                            <CheckBox x:Name="ScheduleCheck" Content="{ui:T main.scheduleCheck}" Margin="0,0,0,8"/>
+                            <CheckBox x:Name="ScheduleCheck" Content="{ui:T main.scheduleCheck}" ToolTip="{ui:T main.scheduleCheck.tip}" Margin="0,0,0,8"/>
                             <WrapPanel Margin="0,0,0,6">
                                 <TextBlock Text="{ui:T main.schedule.02}" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                 <DatePicker x:Name="ScheduleDate" Width="140" Margin="0,0,12,0"/>

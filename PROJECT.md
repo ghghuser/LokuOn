@@ -30,7 +30,9 @@
 - **次の一歩**: ユーザーの指示待ち。候補=最終確認(動作・セキュリティ・バグが出そうな箇所を数回に分けて点検)/VST対応(保留中。再開前に3点の判断が必要=SUMMARY-additions.txt)/CI・文言の細かい調整。新機能は自分から始めない。
 - **2026-12-07 新依頼「LokuOnX 互換+比較して改善」(進行中。やり直さず、ここから続ける)**: ユーザー回答=①LokuOn にある機能の範囲で互換(将来の追加に備える) ②保存先は Profiles\ ③いまは LokuOnX のファイルを読めればよい ④小さなものは直す。**LokuOnX(/home/claude/ghghuser/lokuonx に read-only clone)には絶対に手を加えない**。修正案は最後に別で報告。
   - [済] 段階A 互換の実装: Core/ProfileCompat.cs・PresetStore(Profiles\、旧 Presets\ の自動移行)・PresetJson.Import・バックアップ・文言・README・docs/COMPAT-LokuOnX.txt・CompatTests。自己テスト361件成功(Linux)。**未確認(実機)**: Profiles\ への切替と移行、LokuOnX の JSON を置いて一覧に出ること。
-  - [次] 段階B 比較して取り入れる小さな改善(ユーザーライクな表現、LokuOn 未決と同様の LokuOnX の仕様)。段階C LokuOnX 側の改善案の報告(別で)。
+  - [済] 段階A のビルド・Sonar 成功(973bbcd)。
+  - [済] 段階B 取り入れ: 予約録音・デバイス再取得のツールチップ(LokuOnX の説明を体言止めで)。LokuOn 未決(ビルド停止・LICENSE同梱)は両方済みで、LokuOnX 側に同様の未決は見当たらず。
+  - [済] 段階C docs/PROPOSALS-for-LokuOnX.txt に LokuOnX への改善案を記録。**あとはユーザーへ報告するだけ**。実機確認待ち: Profiles 切替・移行、LokuOnX の JSON 読み込み、新ツールチップ2件。
 - 運用: 大きな作業は小さな単位に分け、1単位ごとに「コミット+この欄の更新」をする。途中で切れても、ここを読めば続きから進められる。同じ依頼を受け取ったら、まずこの欄で完了済みか確認し、やり直さない。
 
 ## 0-D. 開発方針(ユーザー提供の共通ルールの要点。2026-11-27 取り込み。原文のチェックリストは必要なときだけユーザーに求める)

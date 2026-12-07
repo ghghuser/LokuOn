@@ -1,0 +1,23 @@
+LokuOnX への改善案(2026-12-07。LokuOnX には手を加えていない。採否はユーザーが決める)
+LokuOn と比べて気づいた点。調べた範囲(PROJECT.md・Lang/ja.ini・build.yml・IniFile・ProfileData)での所見で、実機確認はしていない。
+
+1. 文体の統一(文言)
+   - src/Lang/ja.ini に「です・ます」が 143 行。「録音を開始」のような体言止めと混在している。
+   - LokuOn は体言止めに統一し、自己テスト(LocTests)で です・ます を検出している。同じ検査を足すと、増えたときに気づける。
+2. 英語UI
+   - src/Lang に ja.ini のみ(バックログに「英語UI」)。LokuOn は en.ini(全キー)+⚙の「言語 / Language」+全キー網羅の自己テストが済み。
+   - LokuOn の Loc.cs と en.ini の作り方は、そのまま参考にできる(キー体系は別だが、仕組みは近い)。
+3. 設定のバックアップ
+   - settings.ini の .bak はあるが、Profiles / EffectPresets を含めて1つにまとめる機能が無い。LokuOn は⚙「設定をバックアップ(ZIP)」(保存のみ・復元は手動)。
+4. CI
+   - build.yml の一部と sonar.yml に continue-on-error: true。自己テスト失敗でビルドを止める設定(LokuOn は済み)を検討。
+   - Actions は actions/checkout@v4 などのタグ指定。LokuOn は第三者Actionを SHA 固定(Sonar S7637 対応)。
+5. 引き継ぎ資料のサイズ
+   - PROJECT.md が約 200KB。新しいチャットが最初に読む量が多く、トークンを食う。
+   - 0. 引き継ぎ(0-3 の作業ログ)を直近だけに絞り、古い分は docs/HISTORY.md(既にある)へ移す案。LokuOn は 0-C の「完了済み」を1行ずつにまとめている。
+6. ツールチップ・表記の小さな差
+   - LokuOnX の方が丁寧な説明が多い(例: 時刻欄「730 や 0730 でも入ります」)。LokuOn には、これを取り入れた(予約録音・デバイス再取得のツールチップ)。
+   - 逆に、LokuOn の「実機で未確認の項目を一覧にして PROJECT.md に残す」運用は LokuOnX に無さそう。確認漏れ防止に有効。
+7. 互換のために LokuOnX に足すと良いもの(将来)
+   - Profiles の JSON に "Version"(形式の版)を入れる。いまは "Inputs" の有無で形式を判定している(LokuOn 側 ProfileCompat)。版があれば、将来の項目追加時に両アプリの互換を保ちやすい。
+   - 入力キーの形式差(capture:/render: と wasapi-cap:/wasapi-loop:)は LokuOn 側で変換している。LokuOnX がそのままなら対応不要。
